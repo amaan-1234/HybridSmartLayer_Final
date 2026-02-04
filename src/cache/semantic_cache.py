@@ -464,15 +464,97 @@ class SemanticCache:
             True if entry was deleted, False if not found
         """
         query_hash = self._compute_hash(query)
+        return self.invalidate_by_hash(query_hash)
+    
+    def invalidate_by_query(self, query: str, reason: str = "manual") -> bool:
+        """
+        Invalidate a cached entry by query string.
         
+        Use this to remove entries that received negative feedback
+        or had shadow mode disagreements.
+        
+        Args:
+            query: The query to invalidate
+            reason: Reason for invalidation (for logging)
+            
+        Returns:
+            True if entry was invalidated, False if not found
+        """
+        query_hash = self._compute_hash(query)
+        return self.invalidate_by_hash(query_hash, reason)
+    
+    def invalidate_by_hash(self, query_hash: str, reason: str = "manual") -> bool:
+        """
+        Invalidate a cached entry by its hash.
+        
+        Args:
+            query_hash: The query hash to invalidate
+            reason: Reason for invalidation (for logging)
+            
+        Returns:
+            True if entry was invalidated, False if not found
+        """
         try:
+            # Remove from memory cache
+            if query_hash in self._memory_cache:
+                del self._memory_cache[query_hash]
+                self.stats.memory_entries = len(self._memory_cache)
+            
+            # Remove from ChromaDB
             self._collection.delete(ids=[query_hash])
             self.stats.total_entries = self._collection.count()
-            logger.debug(f"Deleted cache entry: {query_hash}")
+            
+            logger.info(f"Cache entry invalidated: hash={query_hash[:8]}, reason={reason}")
             return True
+            
         except Exception as e:
-            logger.warning(f"Could not delete cache entry: {e}")
+            logger.warning(f"Could not invalidate cache entry: {e}")
             return False
+    
+    def invalidate_on_feedback(self, query: str, is_positive: bool) -> bool:
+        """
+        Invalidate cache entry based on user feedback.
+        
+        Negative feedback indicates the cached response was wrong
+        and should not be served again.
+        
+        Args:
+            query: The query that received feedback
+            is_positive: True if thumbs up, False if thumbs down
+            
+        Returns:
+            True if invalidated (only invalidates on negative feedback)
+        """
+        if not is_positive:
+            return self.invalidate_by_query(query, reason="negative_feedback")
+        return False
+    
+    def invalidate_on_shadow_disagreement(
+        self,
+        query: str,
+        agreement_score: float,
+        threshold: float = 0.7,
+    ) -> bool:
+        """
+        Invalidate cache entry based on shadow mode disagreement.
+        
+        When shadow mode detects significant disagreement between
+        small and large model responses, invalidate the cached entry.
+        
+        Args:
+            query: The query that had disagreement
+            agreement_score: Agreement score from shadow mode (0-1)
+            threshold: Minimum agreement to keep the cache entry
+            
+        Returns:
+            True if invalidated (when agreement below threshold)
+        """
+        if agreement_score < threshold:
+            return self.invalidate_by_query(
+                query, 
+                reason=f"shadow_disagreement(score={agreement_score:.2f})"
+            )
+        return False
     
     def clear(self) -> int:
         """

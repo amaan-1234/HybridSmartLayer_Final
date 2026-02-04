@@ -16,8 +16,11 @@ from typing import Any, AsyncIterator, Optional
 from config.settings import get_settings
 from src.cache.semantic_cache import SemanticCache
 from src.inference.llm_client import InferenceResult, LLMClient, ModelType
-from src.router.calibrated_router import CalibratedRouter, RoutingDecision
+from src.observability.metrics_logger import get_metrics_logger
+from src.router.calibrated_router import CalibratedRouter, QueryRejectedError, RoutingDecision
 from src.shadow.drift_detector import DriftDetector
+from src.tools.math_executor import MathExecutor, get_math_executor
+from src.session.session_store import SessionStore, get_session_store
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +44,7 @@ class PipelineResult:
     complexity_score: float = 0.0
     trust_score: float = 1.0
     shadow_audit_triggered: bool = False
+    tool_used: bool = False  # True if math tool was used for answer
     
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary."""
@@ -59,6 +63,7 @@ class PipelineResult:
             "complexity_score": self.complexity_score,
             "trust_score": self.trust_score,
             "shadow_audit_triggered": self.shadow_audit_triggered,
+            "tool_used": self.tool_used,
         }
 
 
@@ -170,6 +175,7 @@ class HybridPipeline:
         cache: Optional[SemanticCache] = None,
         router: Optional[CalibratedRouter] = None,
         drift_detector: Optional[DriftDetector] = None,
+        session_store: Optional[SessionStore] = None,
     ):
         """
         Initialize the hybrid pipeline.
@@ -179,6 +185,7 @@ class HybridPipeline:
             cache: Semantic cache instance (creates default if None)
             router: Calibrated router instance (creates default if None)
             drift_detector: Drift detector instance (creates default if None)
+            session_store: Session store instance (creates default if None)
         """
         self.settings = get_settings()
         
@@ -187,14 +194,18 @@ class HybridPipeline:
         self.cache = cache or SemanticCache()
         self.router = router or CalibratedRouter()
         self.drift_detector = drift_detector or DriftDetector()
+        self.math_executor = get_math_executor()  # Deterministic math tool
+        self.metrics_logger = get_metrics_logger()
+        self.session_store = session_store or get_session_store()
         
         # Connect drift detector to router's trust score
         self._connect_trust_score()
         
         # Metrics
         self.metrics = PipelineMetrics()
+        self.metrics_tool_calls = 0  # Track math tool usage
         
-        logger.info("Hybrid pipeline initialized")
+        logger.info("Hybrid pipeline initialized with math tool and session support")
     
     def _connect_trust_score(self) -> None:
         """Connect drift detector's trust score to router."""
@@ -216,6 +227,7 @@ class HybridPipeline:
     async def query(
         self,
         user_query: str,
+        session_id: Optional[str] = None,
         force_model: Optional[str] = None,
         skip_cache: bool = False,
         system_prompt: Optional[str] = None,
@@ -225,6 +237,7 @@ class HybridPipeline:
         
         Args:
             user_query: The user's query
+            session_id: Optional session ID for conversation context
             force_model: Force specific model ("small" or "large")
             skip_cache: Skip cache lookup
             system_prompt: Optional system prompt for LLM
@@ -239,6 +252,17 @@ class HybridPipeline:
         routing_decision = None
         shadow_audit_triggered = False
         inference_result = None
+        tokens = 0
+        
+        # Get conversation history if session provided
+        message_history = None
+        if session_id and self.session_store.session_exists(session_id):
+            history_messages = self.session_store.get_history(
+                session_id, 
+                max_tokens=self.settings.max_context_tokens
+            )
+            if history_messages:
+                message_history = [m.to_llm_format() for m in history_messages]
         
         try:
             # Step 1: Check semantic cache
@@ -249,6 +273,15 @@ class HybridPipeline:
                     self.metrics.cache_hits += 1
                     latency_ms = (time.perf_counter() - start_time) * 1000
                     
+                    self.metrics_logger.log_query(
+                        query=user_query,
+                        model_type="cache",
+                        model_used=cache_result.entry.model_used,
+                        latency_ms=latency_ms,
+                        cache_hit=True,
+                        trust_score=self.drift_detector.trust_score.value,
+                    )
+
                     return PipelineResult(
                         response=cache_result.entry.response,
                         model_used=cache_result.entry.model_used,
@@ -259,6 +292,49 @@ class HybridPipeline:
                         estimated_cost=0.0,
                         cache_similarity=cache_result.similarity,
                         trust_score=self.drift_detector.trust_score.value,
+                    )
+            
+            # Step 1.5: Check if math tool can handle this query deterministically
+            if self.math_executor.is_math_eligible(user_query):
+                math_result = self.math_executor.execute_from_query(user_query)
+                if math_result.success:
+                    latency_ms = (time.perf_counter() - start_time) * 1000
+                    self.metrics_tool_calls += 1
+                    
+                    # Format response with context
+                    response = f"The answer is **{math_result.result}**."
+                    if math_result.numeric_result is not None and math_result.result != str(int(math_result.numeric_result)):
+                        response += f" (approximately {math_result.numeric_result:.6g})"
+                    
+                    # Cache the tool result
+                    self.cache.put(
+                        query=user_query,
+                        response=response,
+                        model_used="math_tool",
+                        latency_ms=latency_ms,
+                    )
+                    
+                    self.metrics_logger.log_query(
+                        query=user_query,
+                        model_type="tool",
+                        model_used="math_tool",
+                        latency_ms=latency_ms,
+                        tool_used=True,
+                        trust_score=self.drift_detector.trust_score.value,
+                    )
+                    
+                    logger.info(f"Math tool solved: {math_result.expression} = {math_result.result}")
+                    
+                    return PipelineResult(
+                        response=response,
+                        model_used="math_tool",
+                        model_type="tool",
+                        cache_hit=False,
+                        routing_decision=None,
+                        latency_ms=latency_ms,
+                        estimated_cost=0.0,  # No API cost
+                        trust_score=self.drift_detector.trust_score.value,
+                        tool_used=True,
                     )
             
             # Step 2: Determine model to use
@@ -280,6 +356,7 @@ class HybridPipeline:
                 prompt=user_query,
                 model_type=model_type,
                 system_prompt=system_prompt,
+                message_history=message_history,
             )
             
             # Update metrics
@@ -289,6 +366,7 @@ class HybridPipeline:
                 self.metrics.small_model_calls += 1
             
             self.metrics.total_cost += inference_result.estimated_cost
+            tokens = inference_result.prompt_tokens + inference_result.completion_tokens
             
             # Step 4: Shadow mode (only for small model responses)
             if (
@@ -319,6 +397,26 @@ class HybridPipeline:
             latency_ms = (time.perf_counter() - start_time) * 1000
             self.metrics.total_latency_ms += latency_ms
             
+            self.metrics_logger.log_query(
+                query=user_query,
+                model_type="large" if use_large_model else "small",
+                model_used=inference_result.model_used,
+                latency_ms=latency_ms,
+                tokens=tokens,
+                estimated_cost=inference_result.estimated_cost,
+                routing_decision=routing_decision.reason if routing_decision else f"forced_{force_model}" if force_model else "default",
+                complexity_score=routing_decision.calibrated_probability if routing_decision else None,
+                trust_score=self.drift_detector.trust_score.value,
+            )
+            
+            # Store messages in session if session_id provided
+            if session_id:
+                try:
+                    self.session_store.add_message(session_id, "user", user_query)
+                    self.session_store.add_message(session_id, "assistant", inference_result.response)
+                except Exception as e:
+                    logger.warning(f"Failed to store session message: {e}")
+            
             return PipelineResult(
                 response=inference_result.response,
                 model_used=inference_result.model_used,
@@ -339,6 +437,7 @@ class HybridPipeline:
             latency_ms = (time.perf_counter() - start_time) * 1000
             
             logger.error(f"Pipeline error: {e}")
+            self.metrics_logger.log_error(str(e), user_query)
             
             return PipelineResult(
                 response=f"Error: {str(e)}",
@@ -354,6 +453,7 @@ class HybridPipeline:
     async def query_stream(
         self,
         user_query: str,
+        session_id: Optional[str] = None,
         force_model: Optional[str] = None,
         skip_cache: bool = False,
         system_prompt: Optional[str] = None,
@@ -366,6 +466,7 @@ class HybridPipeline:
         
         Args:
             user_query: The user's query
+            session_id: Optional session ID for conversation context
             force_model: Force specific model ("small" or "large")
             skip_cache: Skip cache lookup
             system_prompt: Optional system prompt for LLM
@@ -379,6 +480,16 @@ class HybridPipeline:
         start_time = time.perf_counter()
         self.metrics.total_queries += 1
         
+        # Get conversation history if session provided
+        message_history = None
+        if session_id and self.session_store.session_exists(session_id):
+            history_messages = self.session_store.get_history(
+                session_id, 
+                max_tokens=self.settings.max_context_tokens
+            )
+            if history_messages:
+                message_history = [m.to_llm_format() for m in history_messages]
+        
         try:
             # Step 1: Check semantic cache
             if not skip_cache:
@@ -387,6 +498,15 @@ class HybridPipeline:
                 if cache_result.found:
                     self.metrics.cache_hits += 1
                     latency_ms = (time.perf_counter() - start_time) * 1000
+                    
+                    self.metrics_logger.log_query(
+                        query=user_query,
+                        model_type="cache",
+                        model_used=cache_result.entry.model_used,
+                        latency_ms=latency_ms,
+                        cache_hit=True,
+                        trust_score=self.drift_detector.trust_score.value,
+                    )
                     
                     # Yield start event
                     yield {
@@ -442,6 +562,7 @@ class HybridPipeline:
                 prompt=user_query,
                 model_type=model_type,
                 system_prompt=system_prompt,
+                message_history=message_history,
             ):
                 full_response += token
                 yield {"event": "token", "data": token}
@@ -457,6 +578,27 @@ class HybridPipeline:
                 latency_ms=latency_ms,
             )
             
+            self.metrics_logger.log_query(
+                query=user_query,
+                model_type="large" if use_large_model else "small",
+                model_used=model_name,
+                latency_ms=latency_ms,
+                # Cost is harder to estimate in streaming without token counts, 
+                # effectively 0 or we'd need to count tokens manually
+                estimated_cost=0.0, 
+                routing_decision=routing_decision.reason if 'routing_decision' in locals() and routing_decision else "default",
+                complexity_score=routing_decision.calibrated_probability if 'routing_decision' in locals() and routing_decision else None,
+                trust_score=self.drift_detector.trust_score.value,
+            )
+            
+            # Store messages in session if session_id provided
+            if session_id:
+                try:
+                    self.session_store.add_message(session_id, "user", user_query)
+                    self.session_store.add_message(session_id, "assistant", full_response)
+                except Exception as e:
+                    logger.warning(f"Failed to store session message: {e}")
+            
             # Yield done event
             yield {
                 "event": "done",
@@ -468,6 +610,7 @@ class HybridPipeline:
             self.metrics.errors += 1
             latency_ms = (time.perf_counter() - start_time) * 1000
             logger.error(f"Pipeline stream error: {e}")
+            self.metrics_logger.log_error(str(e), user_query)
             
             yield {
                 "event": "error",

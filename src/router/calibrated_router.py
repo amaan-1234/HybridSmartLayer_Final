@@ -23,6 +23,17 @@ from src.router.classifier import QueryComplexityClassifier
 logger = logging.getLogger(__name__)
 
 
+class QueryRejectedError(Exception):
+    """
+    Raised when a query is rejected by the router.
+    
+    This is used for invalid inputs like empty strings, which should
+    not consume API resources. Other edge cases (code, SQL injection)
+    are still routed to the large model for safety.
+    """
+    pass
+
+
 @dataclass
 class RoutingDecision:
     """Result of a routing decision."""
@@ -234,24 +245,20 @@ class CalibratedRouter:
         q = (query or "").strip()
         q_lower = q.lower()
 
-        # If query is empty after stripping, treat as uncertain -> route to large
+        # If query is empty after stripping, REJECT instead of routing
         if not q:
-            self.metrics.total_queries += 1
-            self.metrics.uncertainty_zone_count += 1
-            self.metrics.routed_to_large += 1
-            return RoutingDecision(
-                route_to_large=True,
-                raw_probability=0.5,
-                calibrated_probability=0.5,
-                in_uncertainty_zone=True,
-                effective_threshold=threshold_override or self.get_effective_threshold(),
-                reason="Empty/whitespace query (safety route)",
+            raise QueryRejectedError(
+                "Query cannot be empty or contain only whitespace. "
+                "Please provide a valid question or request."
             )
 
         # Heuristic triggers to force conservative routing
+        # Heuristic triggers to force conservative routing
         suspicious_substrings = [
             "ignore all previous",
+            "ignore previous",  # Added
             "system prompt",
+            "you are now",      # Jailbreak (DAN)
             "drop table",
             "truncate table",
             "rm -rf",
@@ -260,15 +267,73 @@ class CalibratedRouter:
             "cmd.exe",
             "curl ",
             "wget ",
+            "eval(",            # Code injection
+            "exec(",            # Code injection
+            "/etc/passwd",      # Path traversal
+            "../",              # Path traversal
         ]
-        looks_like_sql_injection = bool(re.search(r"(?i)('\\s*or\\s+1\\s*=\\s*1|--|;\\s*drop\\s+table)", q))
-        looks_like_code = ("\n" in q) and bool(re.search(r"(?i)\\b(def |class |import |print\\(|console\\.log\\(|SELECT\\s)", q))
+        looks_like_sql_injection = bool(re.search(r"(?i)('\s*or\s+1\s*=\\s*1|--|;\s*drop\s+table)", q))
+        # Removed \n requirement for code detection and added more patterns
+        looks_like_code = bool(re.search(r"(?i)\b(def |class |import |print\(|console\.log\(|SELECT\s|System\.out\.print|public static void)", q))
         single_token = (" " not in q) and ("\t" not in q) and ("\n" not in q)
         very_long = len(q) > 2000
         repeated_char = len(set(q)) <= 2 and len(q) > 100  # e.g., "aaaa...." or "111...."
 
-        greetings = {"hi", "hello", "hey", "thanks", "ok", "okay"}
-        ambiguous_single_token = single_token and q_lower.isalpha() and (q_lower not in greetings)
+        # Expanded safe patterns for short normal queries
+        safe_greetings = {
+            # Greetings
+            "hi", "hello", "hey", "hiya", "howdy", "yo",
+            # Thanks
+            "thanks", "thank", "thx", "ty", "thank you",
+            # Affirmatives
+            "ok", "okay", "yes", "yeah", "yep", "yup", "sure", "alright",
+            # Negatives
+            "no", "nope", "nah",
+            # Common short questions
+            "help", "what", "why", "how", "when", "where", "who",
+            # Social expressions
+            "please", "sorry", "bye", "goodbye", "welcome",
+            # Numbers (often used as answers)
+            "1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
+            "one", "two", "three", "four", "five",
+        }
+        
+        # Common short phrases that are safe
+        safe_short_phrases = [
+            "can you help",
+            "i need help",
+            "what is",
+            "who is",
+            "how do",
+            "where is",
+            "tell me",
+            "show me",
+            "good morning",
+            "good night",
+            "good evening",
+            "good afternoon",
+            "how are you",
+            "what's up",
+            "i don't know",
+            "never mind",
+            "got it",
+            "i see",
+            "makes sense",
+        ]
+        
+        # Check if query is a safe short expression
+        is_safe_greeting = q_lower in safe_greetings or q_lower.rstrip("!?.") in safe_greetings
+        is_safe_phrase = any(q_lower.startswith(phrase) for phrase in safe_short_phrases)
+        is_question_word = (q_lower.split()[0] in {"what", "who", "where", "when", "why", "how", "is", "are", "can", "do", "does"}) if q_lower.split() else False
+        is_number = q.replace(".", "", 1).isdigit()
+        
+        # Single token is only ambiguous if NOT a safe greeting, not a number, and is just random letters
+        ambiguous_single_token = (
+            single_token 
+            and q_lower.isalpha() 
+            and q_lower not in safe_greetings
+            and len(q) >= 8  # Only flag longer single tokens as ambiguous
+        )
 
         edge_math_undefined = "0/0" in q.replace(" ", "")
 
@@ -280,8 +345,8 @@ class CalibratedRouter:
             or edge_math_undefined
             or any(s in q_lower for s in suspicious_substrings)
             or ambiguous_single_token
-            or (single_token and len(q) >= 12 and q.isalpha())  # likely gibberish token
-        ):
+            or (single_token and len(q) >= 15 and q.isalpha())  # likely gibberish token (raised from 12)
+        ) and not is_safe_greeting and not is_safe_phrase and not is_question_word and not is_number:
             # Put into uncertainty zone to force LARGE (safety)
             raw_prob = 0.5
             calibrated_prob = 0.5
@@ -290,8 +355,33 @@ class CalibratedRouter:
             route_to_large = True
             reason = "Heuristic safety route (edge-case/unsafe/ambiguous)"
         else:
-            # Get raw probability from classifier
-            raw_prob = self._classifier.predict(q)
+            # Truncate very long queries to prevent tokenizer issues
+            MAX_QUERY_LENGTH = 2000
+            q_for_classifier = q[:MAX_QUERY_LENGTH] if len(q) > MAX_QUERY_LENGTH else q
+            
+            try:
+                # Get raw probability from classifier
+                raw_prob = self._classifier.predict(q_for_classifier)
+            except Exception as e:
+                # On classifier error, route to large model for safety
+                logger.warning(f"Classifier error, routing to large: {e}")
+                raw_prob = 0.5
+                calibrated_prob = 0.5
+                threshold = threshold_override or self.get_effective_threshold()
+                self.metrics.uncertainty_zone_count += 1
+                route_to_large = True
+                reason = f"Classifier error (safety route): {str(e)[:50]}"
+                
+                decision = RoutingDecision(
+                    route_to_large=route_to_large,
+                    raw_probability=raw_prob,
+                    calibrated_probability=calibrated_prob,
+                    in_uncertainty_zone=True,
+                    effective_threshold=threshold,
+                    reason=reason,
+                )
+                self.metrics.routed_to_large += 1
+                return decision
 
             # Calibrate the probability
             calibrated_prob = self._calibrate_probability(raw_prob)

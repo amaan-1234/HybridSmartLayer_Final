@@ -26,7 +26,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-API_URL = "http://localhost:8000"
+API_URL = "http://localhost:8001"
 
 
 # =============================================================================
@@ -56,7 +56,7 @@ def fetch_health():
         return {"status": "unreachable", "error": str(e)}
 
 
-def send_query(query: str, force_model: str = None, skip_cache: bool = False):
+def send_query(query: str, force_model: str = None, skip_cache: bool = False, session_id: str = None):
     """Send a query to the API."""
     try:
         payload = {
@@ -65,6 +65,8 @@ def send_query(query: str, force_model: str = None, skip_cache: bool = False):
         }
         if force_model:
             payload["force_model"] = force_model
+        if session_id:
+            payload["session_id"] = session_id
         
         response = httpx.post(
             f"{API_URL}/query",
@@ -77,7 +79,7 @@ def send_query(query: str, force_model: str = None, skip_cache: bool = False):
         return {"error": str(e)}
 
 
-def send_query_stream(query: str, force_model: str = None, skip_cache: bool = False):
+def send_query_stream(query: str, force_model: str = None, skip_cache: bool = False, session_id: str = None):
     """
     Send a streaming query to the API.
     
@@ -93,6 +95,8 @@ def send_query_stream(query: str, force_model: str = None, skip_cache: bool = Fa
         }
         if force_model:
             payload["force_model"] = force_model
+        if session_id:
+            payload["session_id"] = session_id
         
         with httpx.stream(
             "POST",
@@ -138,6 +142,26 @@ def reset_trust_score():
     """Reset the trust score."""
     try:
         response = httpx.post(f"{API_URL}/shadow/reset-trust", timeout=10)
+        response.raise_for_status()
+        return True
+    except Exception:
+        return False
+
+
+def create_session():
+    """Create a new conversation session."""
+    try:
+        response = httpx.post(f"{API_URL}/session", timeout=10)
+        response.raise_for_status()
+        return response.json().get("session_id")
+    except Exception:
+        return None
+
+
+def clear_session_history(session_id: str):
+    """Clear session history."""
+    try:
+        response = httpx.delete(f"{API_URL}/session/{session_id}", timeout=10)
         response.raise_for_status()
         return True
     except Exception:
@@ -399,11 +423,15 @@ def render_feedback_stats():
                 st.text(f"  {model_type.capitalize()}: {data['positive']}/{data['total']} ({rate:.0f}% positive)")
 
 
-def render_query_interface():
-    """Render the query testing interface with streaming support and feedback."""
-    st.subheader("🔍 Test Query")
+def render_chat_interface():
+    """Render the chat-based conversation interface with streaming support."""
+    st.subheader("💬 Chat")
     
-    # Initialize session state for feedback
+    # Initialize session state for chat
+    if "chat_session_id" not in st.session_state:
+        st.session_state.chat_session_id = create_session()
+    if "chat_history" not in st.session_state:
+        st.session_state.chat_history = []
     if "last_query" not in st.session_state:
         st.session_state.last_query = None
     if "last_response" not in st.session_state:
@@ -417,138 +445,159 @@ def render_query_interface():
     if "feedback_submitted" not in st.session_state:
         st.session_state.feedback_submitted = False
     
-    query = st.text_area(
-        "Enter your query:",
-        placeholder="What is the capital of France?",
-        height=100,
-    )
-    
-    col1, col2, col3, col4 = st.columns([2, 2, 1, 1])
+    # Controls row
+    col1, col2, col3, col4 = st.columns([2, 1, 1, 1])
     
     with col1:
         force_model = st.selectbox(
-            "Force Model",
+            "Model",
             options=[None, "small", "large"],
             format_func=lambda x: "Auto (Router)" if x is None else x.capitalize(),
+            key="chat_force_model",
         )
     
     with col2:
-        skip_cache = st.checkbox("Skip Cache", value=False)
+        skip_cache = st.checkbox("Skip Cache", value=False, key="chat_skip_cache")
     
     with col3:
-        enable_streaming = st.checkbox("Stream", value=True, help="Enable real-time token streaming")
+        enable_streaming = st.checkbox("Stream", value=True, key="chat_streaming")
     
     with col4:
-        submit = st.button("Submit", type="primary", use_container_width=True)
+        if st.button("🗑️ New Chat", use_container_width=True):
+            # Clear history and create new session
+            st.session_state.chat_history = []
+            st.session_state.chat_session_id = create_session()
+            st.session_state.feedback_submitted = False
+            st.session_state.last_response = None
+            st.rerun()
     
-    if submit and query:
+    st.divider()
+    
+    # Display chat history
+    chat_container = st.container()
+    with chat_container:
+        for msg in st.session_state.chat_history:
+            with st.chat_message(msg["role"]):
+                st.write(msg["content"])
+                if msg.get("metadata"):
+                    meta = msg["metadata"]
+                    st.caption(
+                        f"Model: {meta.get('model_type', 'unknown')} | "
+                        f"Latency: {meta.get('latency_ms', 0):.0f}ms | "
+                        f"Cache: {'✓' if meta.get('cache_hit') else '✗'}"
+                    )
+    
+    # Chat input
+    if prompt := st.chat_input("Ask a question..."):
         # Reset feedback state for new query
         st.session_state.feedback_submitted = False
         
+        # Add user message to history
+        st.session_state.chat_history.append({
+            "role": "user",
+            "content": prompt,
+        })
+        
+        # Display user message
+        with st.chat_message("user"):
+            st.write(prompt)
+        
+        # Get response
+        session_id = st.session_state.chat_session_id
+        
         if enable_streaming:
             # Streaming mode
-            response_placeholder = st.empty()
-            status_placeholder = st.empty()
-            metrics_placeholder = st.empty()
-            
-            full_response = ""
-            model_type = "unknown"
-            model_name = ""
-            latency_ms = 0
-            cache_hit = False
-            
-            status_placeholder.info("🔄 Connecting to stream...")
-            
-            for event in send_query_stream(query, force_model, skip_cache):
-                event_type = event.get("event", "")
+            with st.chat_message("assistant"):
+                response_placeholder = st.empty()
+                full_response = ""
+                model_type = "unknown"
+                model_name = ""
+                latency_ms = 0
+                cache_hit = False
                 
-                if event_type == "start":
-                    model_name = event.get("model", "")
-                    model_type = event.get("model_type", "unknown")
-                    cache_hit = event.get("cache_hit", False)
-                    status_placeholder.info(f"🚀 Streaming from {model_type.upper()} model...")
+                for event in send_query_stream(prompt, force_model, skip_cache, session_id):
+                    event_type = event.get("event", "")
                     
-                elif event_type == "token":
-                    token = event.get("data", "")
-                    full_response += token
-                    # Show response with cursor
-                    response_placeholder.markdown(f"**Response:**\n\n{full_response}▌")
-                    
-                elif event_type == "done":
-                    latency_ms = event.get("latency_ms", 0)
-                    model_type = event.get("model_type", model_type)
-                    status_placeholder.success("✅ Response complete!")
-                    # Show final response without cursor
-                    response_placeholder.markdown(f"**Response:**\n\n{full_response}")
-                    
-                elif event_type == "error":
-                    status_placeholder.error(f"❌ Error: {event.get('error', 'Unknown error')}")
-                    break
-            
-            # Store for feedback
-            st.session_state.last_query = query
-            st.session_state.last_response = full_response
-            st.session_state.last_model_used = model_name
-            st.session_state.last_model_type = model_type
-            st.session_state.last_latency_ms = latency_ms
-            
-            # Show metadata
-            col1, col2, col3, col4 = metrics_placeholder.columns(4)
-            
-            with col1:
-                emoji = "💾" if model_type == "cache" else "🚀" if model_type == "small" else "🧠"
-                st.metric("Model", f"{emoji} {model_type.capitalize()}")
-            
-            with col2:
-                st.metric("Latency", f"{latency_ms:.0f} ms")
-            
-            with col3:
-                st.metric("Streamed", "Yes")
-            
-            with col4:
-                st.metric("Cache Hit", "Yes" if cache_hit else "No")
-        
-        else:
-            # Non-streaming mode (original behavior)
-            with st.spinner("Processing..."):
-                result = send_query(query, force_model, skip_cache)
-            
-            if "error" in result:
-                st.error(f"Error: {result['error']}")
-            else:
+                    if event_type == "start":
+                        model_name = event.get("model", "")
+                        model_type = event.get("model_type", "unknown")
+                        cache_hit = event.get("cache_hit", False)
+                        
+                    elif event_type == "token":
+                        token = event.get("data", "")
+                        full_response += token
+                        response_placeholder.markdown(full_response + "▌")
+                        
+                    elif event_type == "done":
+                        latency_ms = event.get("latency_ms", 0)
+                        model_type = event.get("model_type", model_type)
+                        response_placeholder.markdown(full_response)
+                        st.caption(
+                            f"Model: {model_type} | "
+                            f"Latency: {latency_ms:.0f}ms | "
+                            f"Cache: {'✓' if cache_hit else '✗'}"
+                        )
+                        
+                    elif event_type == "error":
+                        response_placeholder.error(f"Error: {event.get('error')}")
+                        full_response = f"Error: {event.get('error')}"
+                
                 # Store for feedback
-                st.session_state.last_query = query
-                st.session_state.last_response = result.get("response", "")
-                st.session_state.last_model_used = result.get("model_used", "")
-                st.session_state.last_model_type = result.get("model_type", "unknown")
-                st.session_state.last_latency_ms = result.get("latency_ms", 0)
+                st.session_state.last_query = prompt
+                st.session_state.last_response = full_response
+                st.session_state.last_model_used = model_name
+                st.session_state.last_model_type = model_type
+                st.session_state.last_latency_ms = latency_ms
                 
-                # Response
-                st.success("Response received!")
-                st.markdown("**Response:**")
-                st.write(result.get("response", ""))
+                # Add to history
+                st.session_state.chat_history.append({
+                    "role": "assistant",
+                    "content": full_response,
+                    "metadata": {
+                        "model_type": model_type,
+                        "latency_ms": latency_ms,
+                        "cache_hit": cache_hit,
+                    }
+                })
+        else:
+            # Non-streaming mode
+            with st.chat_message("assistant"):
+                with st.spinner("Thinking..."):
+                    result = send_query(prompt, force_model, skip_cache, session_id)
                 
-                # Metadata
-                st.markdown("---")
-                col1, col2, col3, col4 = st.columns(4)
+                if "error" in result:
+                    st.error(f"Error: {result['error']}")
+                    response_text = f"Error: {result['error']}"
+                else:
+                    response_text = result.get("response", "")
+                    st.write(response_text)
+                    st.caption(
+                        f"Model: {result.get('model_type', 'unknown')} | "
+                        f"Latency: {result.get('latency_ms', 0):.0f}ms | "
+                        f"Cache: {'✓' if result.get('cache_hit') else '✗'}"
+                    )
+                    
+                    # Store for feedback
+                    st.session_state.last_query = prompt
+                    st.session_state.last_response = response_text
+                    st.session_state.last_model_used = result.get("model_used", "")
+                    st.session_state.last_model_type = result.get("model_type", "unknown")
+                    st.session_state.last_latency_ms = result.get("latency_ms", 0)
                 
-                with col1:
-                    model_type = result.get("model_type", "unknown")
-                    emoji = "💾" if model_type == "cache" else "🚀" if model_type == "small" else "🧠"
-                    st.metric("Model", f"{emoji} {model_type.capitalize()}")
-                
-                with col2:
-                    st.metric("Latency", f"{result.get('latency_ms', 0):.0f} ms")
-                
-                with col3:
-                    st.metric("Complexity", f"{result.get('complexity_score', 0):.2f}")
-                
-                with col4:
-                    st.metric("Cache Hit", "Yes" if result.get("cache_hit") else "No")
+                # Add to history
+                st.session_state.chat_history.append({
+                    "role": "assistant",
+                    "content": response_text,
+                    "metadata": {
+                        "model_type": result.get("model_type", "unknown"),
+                        "latency_ms": result.get("latency_ms", 0),
+                        "cache_hit": result.get("cache_hit", False),
+                    }
+                })
     
     # Feedback buttons (show if there's a last response and feedback not yet submitted)
     if st.session_state.last_response and not st.session_state.feedback_submitted:
-        st.markdown("---")
+        st.divider()
         st.markdown("**Was this response helpful?**")
         
         col1, col2, col3 = st.columns([1, 1, 4])
@@ -694,14 +743,8 @@ def main():
     
     st.divider()
     
-    # Query interface
-    render_query_interface()
-    
-    st.divider()
-    
-    # Raw metrics (expandable)
-    with st.expander("📋 Raw Metrics Data"):
-        st.json(metrics)
+    # Chat interface
+    render_chat_interface()
 
 
 if __name__ == "__main__":

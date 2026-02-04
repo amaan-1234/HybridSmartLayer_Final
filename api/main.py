@@ -20,6 +20,8 @@ from sse_starlette.sse import EventSourceResponse
 from config.settings import get_settings
 from src.feedback.feedback_store import FeedbackStore, get_feedback_store
 from src.pipeline.hybrid_pipeline import HybridPipeline, PipelineResult
+from src.router.calibrated_router import QueryRejectedError
+from src.session.session_store import SessionStore, get_session_store
 
 # Configure logging
 logging.basicConfig(
@@ -33,9 +35,8 @@ pipeline: Optional[HybridPipeline] = None
 feedback_store: Optional[FeedbackStore] = None
 
 
-# =============================================================================
-# Request/Response Models
-# =============================================================================
+# --- Request/Response Models ------------------------------------------------
+
 
 class QueryRequest(BaseModel):
     """Request model for query endpoint."""
@@ -45,6 +46,10 @@ class QueryRequest(BaseModel):
         min_length=1,
         max_length=10000,
         examples=["What is the capital of France?"]
+    )
+    session_id: Optional[str] = Field(
+        None,
+        description="Session ID for multi-turn conversation context"
     )
     force_model: Optional[str] = Field(
         None,
@@ -128,9 +133,8 @@ class FeedbackStatsResponse(BaseModel):
     today: dict
 
 
-# =============================================================================
-# Lifespan Management
-# =============================================================================
+# --- Lifespan Management ----------------------------------------------------
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -165,9 +169,8 @@ async def lifespan(app: FastAPI):
         feedback_store.close()
 
 
-# =============================================================================
-# FastAPI Application
-# =============================================================================
+# --- FastAPI Application ----------------------------------------------------
+
 
 app = FastAPI(
     title="Hybrid Smart Layer API",
@@ -210,9 +213,8 @@ app.add_middleware(
 )
 
 
-# =============================================================================
-# Exception Handlers
-# =============================================================================
+# --- Exception Handlers -----------------------------------------------------
+
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request, exc):
@@ -227,9 +229,8 @@ async def global_exception_handler(request, exc):
     )
 
 
-# =============================================================================
-# API Endpoints
-# =============================================================================
+# --- API Endpoints ----------------------------------------------------------
+
 
 @app.get("/", tags=["Info"])
 async def root():
@@ -271,6 +272,7 @@ async def process_query(request: QueryRequest) -> QueryResponse:
     try:
         result = await pipeline.query(
             user_query=request.query,
+            session_id=request.session_id,
             force_model=request.force_model,
             skip_cache=request.skip_cache,
             system_prompt=request.system_prompt,
@@ -287,6 +289,10 @@ async def process_query(request: QueryRequest) -> QueryResponse:
             trust_score=result.trust_score,
             shadow_audit_triggered=result.shadow_audit_triggered,
         )
+    
+    except QueryRejectedError as e:
+        # Empty/invalid queries get a 400 Bad Request
+        raise HTTPException(status_code=400, detail=str(e))
         
     except Exception as e:
         logger.error(f"Query processing error: {e}")
@@ -335,6 +341,7 @@ async def process_query_stream(request: QueryRequest):
         try:
             async for event in pipeline.query_stream(
                 user_query=request.query,
+                session_id=request.session_id,
                 force_model=request.force_model,
                 skip_cache=request.skip_cache,
                 system_prompt=request.system_prompt,
@@ -451,6 +458,110 @@ async def clear_cache():
     return {"message": f"Cache cleared: {count} entries deleted"}
 
 
+# --- Session Endpoints ------------------------------------------------------
+
+
+@app.post(
+    "/session",
+    tags=["Session"],
+    summary="Create a new conversation session",
+)
+async def create_session():
+    """
+    Create a new conversation session for multi-turn context.
+    
+    Returns a session_id that can be passed to /query endpoints
+    to maintain conversation history.
+    """
+    session_store = get_session_store()
+    session_id = session_store.create_session()
+    return {
+        "session_id": session_id,
+        "message": "Session created successfully",
+    }
+
+
+@app.get(
+    "/session/{session_id}",
+    tags=["Session"],
+    summary="Get session history",
+)
+async def get_session(session_id: str):
+    """
+    Get the message history for a session.
+    
+    Returns all messages in the conversation, with timestamps
+    and token counts.
+    """
+    session_store = get_session_store()
+    session = session_store.get_session(session_id)
+    
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    
+    return session.to_dict()
+
+
+@app.get(
+    "/sessions",
+    tags=["Session"],
+    summary="List all sessions",
+)
+async def list_sessions(limit: int = Query(default=50, ge=1, le=200)):
+    """
+    List recent conversation sessions.
+    
+    Returns session IDs with message counts and timestamps.
+    """
+    session_store = get_session_store()
+    return {
+        "sessions": session_store.list_sessions(limit=limit),
+    }
+
+
+@app.delete(
+    "/session/{session_id}",
+    tags=["Session"],
+    summary="Clear session history",
+)
+async def clear_session(session_id: str):
+    """
+    Clear all messages from a session (keeps the session itself).
+    
+    Use this to start fresh in an existing conversation.
+    """
+    session_store = get_session_store()
+    
+    if not session_store.session_exists(session_id):
+        raise HTTPException(status_code=404, detail="Session not found")
+    
+    deleted = session_store.clear_session(session_id)
+    return {
+        "message": f"Session cleared: {deleted} messages deleted",
+        "session_id": session_id,
+    }
+
+
+@app.delete(
+    "/session/{session_id}/delete",
+    tags=["Session"],
+    summary="Delete a session completely",
+)
+async def delete_session(session_id: str):
+    """
+    Delete a session and all its messages permanently.
+    """
+    session_store = get_session_store()
+    
+    if not session_store.delete_session(session_id):
+        raise HTTPException(status_code=404, detail="Session not found")
+    
+    return {
+        "message": "Session deleted successfully",
+        "session_id": session_id,
+    }
+
+
 @app.get(
     "/router/info",
     tags=["Router"],
@@ -522,9 +633,8 @@ async def reset_trust_score():
     }
 
 
-# =============================================================================
-# Feedback Endpoints
-# =============================================================================
+# --- Feedback Endpoints -----------------------------------------------------
+
 
 @app.post(
     "/feedback",
@@ -539,6 +649,9 @@ async def submit_feedback(request: FeedbackRequest):
     - Monitoring response quality
     - Identifying router mis-classifications
     - Generating training data for router improvements
+    
+    **Important**: Negative feedback will automatically invalidate
+    the cached response to prevent serving wrong answers again.
     """
     if feedback_store is None:
         raise HTTPException(status_code=503, detail="Feedback store not initialized")
@@ -552,10 +665,21 @@ async def submit_feedback(request: FeedbackRequest):
         latency_ms=request.latency_ms,
     )
     
+    # Invalidate cache on negative feedback
+    cache_invalidated = False
+    if not request.is_positive and pipeline is not None:
+        cache_invalidated = pipeline.cache.invalidate_on_feedback(
+            query=request.query,
+            is_positive=request.is_positive,
+        )
+        if cache_invalidated:
+            logger.info(f"Cache invalidated for query due to negative feedback")
+    
     return {
         "status": "recorded",
         "feedback_id": feedback_id,
         "is_positive": request.is_positive,
+        "cache_invalidated": cache_invalidated,
     }
 
 
@@ -646,9 +770,8 @@ async def clear_feedback():
     }
 
 
-# =============================================================================
-# Entry Point
-# =============================================================================
+# --- Entry Point ------------------------------------------------------------
+
 
 def run():
     """Run the API server."""

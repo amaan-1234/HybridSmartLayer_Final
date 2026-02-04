@@ -216,6 +216,7 @@ class LLMClient:
         prompt: str,
         model_type: ModelType = ModelType.SMALL,
         system_prompt: Optional[str] = None,
+        message_history: Optional[list[dict[str, str]]] = None,
         temperature: float = 0.7,
         max_tokens: int = 1024,
     ) -> InferenceResult:
@@ -226,6 +227,7 @@ class LLMClient:
             prompt: The user prompt
             model_type: Which model to use (SMALL or LARGE)
             system_prompt: Optional system prompt
+            message_history: Optional list of prior messages for context
             temperature: Sampling temperature (0.0-2.0)
             max_tokens: Maximum tokens to generate
             
@@ -242,6 +244,11 @@ class LLMClient:
         
         if system_prompt:
             messages.append({"role": "system", "content": system_prompt})
+        
+        # Add conversation history if provided
+        if message_history:
+            messages.extend(message_history)
+        
         messages.append({"role": "user", "content": prompt})
         
         start_time = time.perf_counter()
@@ -297,6 +304,7 @@ class LLMClient:
         prompt: str,
         model_type: ModelType = ModelType.SMALL,
         system_prompt: Optional[str] = None,
+        message_history: Optional[list[dict[str, str]]] = None,
         temperature: float = 0.7,
         max_tokens: int = 1024,
     ) -> AsyncIterator[str]:
@@ -310,6 +318,7 @@ class LLMClient:
             prompt: The user prompt
             model_type: Which model to use (SMALL or LARGE)
             system_prompt: Optional system prompt
+            message_history: Optional list of prior messages for context
             temperature: Sampling temperature (0.0-2.0)
             max_tokens: Maximum tokens to generate
             
@@ -329,6 +338,11 @@ class LLMClient:
         
         if system_prompt:
             messages.append({"role": "system", "content": system_prompt})
+        
+        # Add conversation history if provided
+        if message_history:
+            messages.extend(message_history)
+        
         messages.append({"role": "user", "content": prompt})
         
         start_time = time.perf_counter()
@@ -351,9 +365,27 @@ class LLMClient:
             
             latency_ms = (time.perf_counter() - start_time) * 1000
             
+            # Record metrics for streaming call (estimate cost based on token count)
+            # Note: Streaming doesn't give us exact prompt tokens, so we estimate
+            estimated_prompt_tokens = len(prompt.split()) * 2  # rough estimate
+            estimated_cost = self._estimate_cost(model, estimated_prompt_tokens, total_tokens)
+            
+            # Build a minimal result for metrics recording
+            streaming_result = InferenceResult(
+                response="",  # Not needed for metrics
+                model_used=model,
+                model_type=model_type,
+                prompt_tokens=estimated_prompt_tokens,
+                completion_tokens=total_tokens,
+                total_tokens=estimated_prompt_tokens + total_tokens,
+                latency_ms=latency_ms,
+                estimated_cost=estimated_cost,
+            )
+            self.metrics[model_type].record(streaming_result)
+            
             logger.debug(
                 f"Streamed response: model={model}, tokens~={total_tokens}, "
-                f"latency={latency_ms:.2f}ms"
+                f"latency={latency_ms:.2f}ms, cost=${estimated_cost:.6f}"
             )
             
         except Exception as e:

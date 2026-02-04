@@ -1,153 +1,116 @@
-# Cost-Optimized Hybrid Inference System
+# Hybrid Smart Layer
 
-A Self-Correcting Hybrid Inference Architecture for LLMs that optimizes for both cost and reliability through probabilistic routing and real-time drift detection.
+[![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-green.svg)](https://fastapi.tiangolo.com)
+[![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://www.docker.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-## Overview
+A **Cost-Optimized Hybrid Inference System** for LLMs that intelligently routes queries between fast (8B) and smart (70B) models using a trained ML classifier, reducing API costs by 40-60% while maintaining response quality.
 
-This system addresses a fundamental inefficiency in LLM deployment: state-of-the-art models are overkill for simple queries, while small models lack reliability for complex reasoning tasks. Our solution combines:
+## Key Features
 
-- **Semantic Caching**: Zero-latency retrieval for recurrent queries using ChromaDB
-- **Calibrated Probabilistic Routing**: DistilBERT-based classifier with Isotonic Regression for true uncertainty estimation
-- **Shadow Mode Verification**: Asynchronous drift detection using Cross-Encoders that silently audits performance in real-time
-
-**Goal**: Reduce computational cost by 40-60% while maintaining 95%+ response reliability compared to a "Large Model Only" baseline.
+- **Semantic Caching** - Zero-latency retrieval for recurring queries using ChromaDB
+- **Calibrated Router** - DistilBERT classifier with isotonic calibration for accurate complexity prediction
+- **Shadow Mode** - Asynchronous drift detection comparing small vs large model responses
+- **Conversation Memory** - Multi-turn session management with SQLite persistence
+- **Real-time Streaming** - SSE-based token streaming for responsive UX
+- **Cost Tracking** - Estimated token costs and savings metrics
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                           User Query                                     │
-└─────────────────────────────────────────────────────────────────────────┘
-                                    │
-                                    ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│                    Layer 1: Semantic Cache (ChromaDB)                    │
-│                     ┌─────────────────────────┐                          │
-│                     │   Cache Hit? (≥0.90)    │                          │
-│                     └─────────────────────────┘                          │
-│                            │ No        │ Yes → Return Cached Response    │
-└────────────────────────────┼───────────┴────────────────────────────────┘
-                             ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│                 Layer 2: Calibrated Router (DistilBERT)                  │
-│          ┌──────────────────────────────────────────────┐               │
-│          │  Complexity Score (0.0 = Simple, 1.0 = Complex)│              │
-│          │  + Isotonic Calibration for true uncertainty   │              │
-│          └──────────────────────────────────────────────┘               │
-│                    │                          │                          │
-│         Score < Threshold          Score ≥ Threshold                     │
-│              (Simple)                   (Complex)                        │
-└────────────────┼───────────────────────────┼────────────────────────────┘
-                 ▼                           ▼
-┌────────────────────────────┐  ┌────────────────────────────────────────┐
-│   Llama 8B (Fast Model)    │  │      Llama 70B (Smart Model)           │
-│   via Groq LPU             │  │      via Groq LPU                      │
-└────────────────────────────┘  └────────────────────────────────────────┘
-                 │
-                 ▼ (10% sample)
-┌─────────────────────────────────────────────────────────────────────────┐
-│                  Layer 4: Shadow Mode (Async Audit)                      │
-│     ┌─────────────────────────────────────────────────────────┐         │
-│     │  Cross-Encoder compares 8B vs 70B responses             │         │
-│     │  Updates Trust Score → Adjusts routing threshold        │         │
-│     └─────────────────────────────────────────────────────────┘         │
-└─────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph Input
+        A[User Query]
+    end
+    
+    subgraph "Layer 1: Semantic Cache"
+        B{Cache Hit?<br/>≥0.90 similarity}
+        C[(ChromaDB<br/>+ MiniLM)]
+    end
+    
+    subgraph "Layer 2: Router"
+        D[DistilBERT<br/>Classifier]
+        E{Complexity<br/>Score}
+    end
+    
+    subgraph "Layer 3: Inference"
+        F[Llama 8B<br/>Fast Model]
+        G[Llama 70B<br/>Smart Model]
+    end
+    
+    subgraph "Layer 4: Shadow Mode"
+        H[Cross-Encoder<br/>Comparison]
+        I[Trust Score<br/>Adjustment]
+    end
+    
+    A --> B
+    B -->|Yes| J[Return Cached]
+    B -->|No| D
+    D --> E
+    E -->|Simple| F
+    E -->|Complex| G
+    F -->|10% Sample| H
+    H --> I
+    I -.->|Adjust Threshold| E
+    F --> K[Response]
+    G --> K
 ```
 
 ## Quick Start
 
-### Prerequisites
-
-- Python 3.9+
-- NVIDIA GPU (for DistilBERT training)
-- Groq API Key ([Get one free](https://console.groq.com))
-
-### Installation
+### Option 1: Docker (Recommended)
 
 ```bash
-# Clone the repository
+# Clone and configure
 git clone https://github.com/yourusername/HybridSmartLayer.git
 cd HybridSmartLayer
+cp .env.example .env
+# Edit .env with your GROQ_API_KEY
 
+# Start services
+docker-compose up --build -d
+
+# Access
+# API: http://localhost:8001
+# UI:  http://localhost:8501
+```
+
+### Option 2: Local Development
+
+```bash
 # Create virtual environment
 python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+source venv/bin/activate  # Windows: venv\Scripts\activate
 
 # Install dependencies
-pip install -e .
-
-# Or using requirements.txt
 pip install -r requirements.txt
-```
 
-### Configuration
-
-1. Copy the example environment file:
-```bash
+# Configure
 cp .env.example .env
+# Edit .env with your GROQ_API_KEY
+
+# Start API
+python -m uvicorn api.main:app --port 8001
+
+# Start UI (separate terminal)
+python -m streamlit run ui/app.py --server.port 8501
 ```
 
-2. Edit `.env` with your API keys:
-```env
-GROQ_API_KEY=your_groq_api_key_here
-```
+## Benchmark Results
 
-### Running the System
+*Tested with 20 queries across simple, medium, and complex categories*
 
-#### 1. Prepare Training Data
+| Metric | Hybrid System | Baseline (Large-Only) | Improvement |
+|--------|---------------|----------------------|-------------|
+| Avg Latency | 1036ms | 1168ms | **+11.3%** |
+| P95 Latency | 2211ms | 2242ms | - |
+| Est. Cost | $0.0022 | $0.0050 | **+54.8%** |
+| Small Model Usage | 75% | 0% | - |
+
+Run your own benchmark:
 ```bash
-python -m training.prepare_dataset
-```
-
-#### 2. Train the Router
-```bash
-python -m training.train_classifier
-python -m training.calibrate
-```
-
-#### 3. Start the API Server
-```bash
-uvicorn api.main:app --reload --port 8000
-```
-
-#### 4. Launch the Dashboard
-```bash
-streamlit run ui/app.py
-```
-
-## Project Structure
-
-```
-HybridSmartLayer/
-├── config/
-│   └── settings.py          # Pydantic settings management
-├── src/
-│   ├── cache/
-│   │   └── semantic_cache.py # ChromaDB + MiniLM embeddings
-│   ├── router/
-│   │   ├── classifier.py     # DistilBERT fine-tuning
-│   │   └── calibrated_router.py
-│   ├── inference/
-│   │   └── llm_client.py     # Async Groq client
-│   ├── shadow/
-│   │   └── drift_detector.py # Cross-encoder auditing
-│   └── pipeline/
-│       └── hybrid_pipeline.py
-├── training/
-│   ├── prepare_dataset.py    # Label queries with 70B
-│   ├── train_classifier.py   # DistilBERT training
-│   └── calibrate.py          # Isotonic calibration
-├── api/
-│   └── main.py               # FastAPI application
-├── ui/
-│   └── app.py                # Streamlit dashboard
-├── data/
-│   ├── raw/                  # Downloaded datasets
-│   ├── processed/            # Labeled training data
-│   └── cache_db/             # ChromaDB persistence
-├── models/                   # Saved model artifacts
-└── evaluation/
-    └── benchmark.py          # Metrics and visualization
+python -m benchmark.cost_benchmark --queries 50
 ```
 
 ## API Reference
@@ -160,7 +123,9 @@ Content-Type: application/json
 
 {
     "query": "What is the capital of France?",
-    "force_model": null  # Optional: "small" or "large" to bypass router
+    "session_id": "optional-session-uuid",
+    "force_model": null,
+    "skip_cache": false
 }
 ```
 
@@ -169,20 +134,51 @@ Response:
 {
     "response": "The capital of France is Paris.",
     "model_used": "llama-3.1-8b-instant",
+    "model_type": "small",
     "cache_hit": false,
     "complexity_score": 0.15,
-    "latency_ms": 145,
-    "estimated_cost": 0.00012
+    "latency_ms": 145
 }
 ```
 
-### Metrics Endpoint
+### Session Management
 
 ```bash
-GET /metrics
+POST /session              # Create new session
+GET /session/{id}          # Get session history
+GET /sessions              # List all sessions
+DELETE /session/{id}       # Clear session messages
 ```
 
-Returns system statistics including cache hit rate, routing distribution, trust score, and cost savings.
+### Streaming
+
+```bash
+POST /query/stream         # SSE streaming response
+```
+
+## Project Structure
+
+```
+HybridSmartLayer/
+├── api/                    # FastAPI application
+│   └── main.py            
+├── src/
+│   ├── cache/             # Semantic cache (ChromaDB)
+│   ├── router/            # Calibrated classifier
+│   ├── inference/         # LLM client (Groq)
+│   ├── shadow/            # Drift detection
+│   ├── session/           # Conversation memory
+│   └── pipeline/          # Orchestration layer
+├── ui/                    # Streamlit dashboard
+├── training/              # Router training scripts
+├── benchmark/             # Cost/latency benchmarks
+├── data/                  # Cache DB, sessions, logs
+├── models/                # Saved model artifacts
+├── Dockerfile             # Container build
+├── docker-compose.yml     # Multi-service deployment
+├── verify_system.py       # Main system verification script
+└── requirements.txt
+```
 
 ## Models Used
 
@@ -194,36 +190,36 @@ Returns system statistics including cache hit rate, routing distribution, trust 
 | Router | `distilbert-base-uncased` | Query complexity classification |
 | Shadow Judge | `cross-encoder/stsb-distilroberta-base` | Response comparison |
 
-## Training Datasets
+## Configuration
 
-- **Databricks Dolly 15k**: General instruction following (simulates "easy" queries)
-- **GSM8K**: Grade school math problems (simulates "complex" queries)
-
-## Configuration Options
-
-| Environment Variable | Default | Description |
-|---------------------|---------|-------------|
-| `GROQ_API_KEY` | Required | Groq API authentication |
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `GROQ_API_KEY` | Required | Groq API key |
 | `CACHE_SIMILARITY_THRESHOLD` | 0.90 | Minimum similarity for cache hit |
-| `ROUTER_COMPLEXITY_THRESHOLD` | 0.60 | Score above which routes to large model |
+| `ROUTER_COMPLEXITY_THRESHOLD` | 0.60 | Score threshold for large model |
 | `SHADOW_SAMPLE_RATE` | 0.10 | Fraction of queries to audit |
-| `TRUST_SCORE_DECAY` | 0.05 | Penalty per shadow mismatch |
-| `TRUST_SCORE_RECOVERY` | 0.01 | Recovery per successful audit |
+| `MAX_CONTEXT_TOKENS` | 4000 | Max conversation history tokens |
 
-## Evaluation Metrics
+## Development
 
-- **Cost Savings**: Percentage reduction vs large-model-only baseline
-- **Accuracy**: Agreement rate with large model responses
-- **Brier Score**: Calibration quality of router predictions
-- **Shadow Catch Rate**: Percentage of failures detected by shadow mode
+### Running Tests
 
-## License
+```bash
+# Unit tests
+pytest tests/
 
-MIT License - see LICENSE file for details.
+# Comprehensive system verification
+python verify_system.py
 
-## Acknowledgments
+# Benchmark
+python -m benchmark.cost_benchmark
+```
 
-- Groq for LPU inference infrastructure
-- HuggingFace for model hosting and datasets
-- Databricks for the Dolly dataset
-- OpenAI for GSM8K dataset
+### Training the Router
+
+```bash
+python -m training.prepare_dataset
+python -m training.train_classifier
+python -m training.calibrate
+```
+

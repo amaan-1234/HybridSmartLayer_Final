@@ -1,0 +1,566 @@
+[
+  {
+    "query":"Analyze the themes of existentialism in Kafka's 'The Metamorphosis'",
+    "is_complex":1,
+    "difficulty_score":0.8938830418,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Explain why 0.999... equals 1",
+    "is_complex":1,
+    "difficulty_score":0.6337660507,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Explain Godel's incompleteness theorems",
+    "is_complex":1,
+    "difficulty_score":0.9250161575,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Prove there are infinitely many prime numbers",
+    "is_complex":1,
+    "difficulty_score":0.7140358501,
+    "source":"manual_complex"
+  },
+  {
+    "query":"What is 15% of 200?",
+    "is_complex":0,
+    "difficulty_score":0.3814275533,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Define ecosystem",
+    "is_complex":0,
+    "difficulty_score":0.2803022039,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Who wrote Romeo and Juliet?",
+    "is_complex":0,
+    "difficulty_score":0.2893369888,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Explain how neural networks learn through backpropagation",
+    "is_complex":1,
+    "difficulty_score":0.6819272893,
+    "source":"manual_complex"
+  },
+  {
+    "query":"What is the largest mammal?",
+    "is_complex":0,
+    "difficulty_score":0.2307525964,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Derive the quadratic formula from first principles",
+    "is_complex":1,
+    "difficulty_score":0.6586493209,
+    "source":"manual_complex"
+  },
+  {
+    "query":"How many planets in the solar system?",
+    "is_complex":0,
+    "difficulty_score":0.2319896019,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Who invented the telephone?",
+    "is_complex":0,
+    "difficulty_score":0.1570676899,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Analyze the causes of the 2008 financial crisis",
+    "is_complex":1,
+    "difficulty_score":0.6821741211,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Discuss the arguments for and against universal basic income",
+    "is_complex":1,
+    "difficulty_score":0.646763837,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Compare and contrast TCP and UDP protocols",
+    "is_complex":1,
+    "difficulty_score":0.7276854376,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Write a short story that illustrates the concept of recursion",
+    "is_complex":1,
+    "difficulty_score":0.6326667258,
+    "source":"manual_complex"
+  },
+  {
+    "query":"What comes after Tuesday?",
+    "is_complex":0,
+    "difficulty_score":0.1735234579,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Is water wet?",
+    "is_complex":0,
+    "difficulty_score":0.2373189938,
+    "source":"manual_simple"
+  },
+  {
+    "query":"How would you architect a highly available global chat application?",
+    "is_complex":1,
+    "difficulty_score":0.9298617538,
+    "source":"manual_complex"
+  },
+  {
+    "query":"What is 2+2?",
+    "is_complex":0,
+    "difficulty_score":0.1504977553,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Compare Keynesian and monetarist economic theories",
+    "is_complex":1,
+    "difficulty_score":0.8755761063,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Analyze the geopolitical implications of climate change",
+    "is_complex":1,
+    "difficulty_score":0.9362750864,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Translate hello to Spanish",
+    "is_complex":0,
+    "difficulty_score":0.2678497566,
+    "source":"manual_simple"
+  },
+  {
+    "query":"What is 100 divided by 4?",
+    "is_complex":0,
+    "difficulty_score":0.1186187341,
+    "source":"manual_simple"
+  },
+  {
+    "query":"How do behavioral economics and psychology intersect in addiction treatment?",
+    "is_complex":1,
+    "difficulty_score":0.8725640296,
+    "source":"manual_complex"
+  },
+  {
+    "query":"How does public key cryptography work?",
+    "is_complex":1,
+    "difficulty_score":0.8893707688,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Design a gamification system for learning mathematics",
+    "is_complex":1,
+    "difficulty_score":0.8879434487,
+    "source":"manual_complex"
+  },
+  {
+    "query":"How many continents are there?",
+    "is_complex":0,
+    "difficulty_score":0.1993361549,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Thanks for your help",
+    "is_complex":0,
+    "difficulty_score":0.1758982455,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Write a detailed tutorial on implementing a neural network from scratch",
+    "is_complex":1,
+    "difficulty_score":0.7709185373,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Design an algorithm to detect plagiarism in essays",
+    "is_complex":1,
+    "difficulty_score":0.6355360085,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Spell the word 'necessary'",
+    "is_complex":0,
+    "difficulty_score":0.2163832603,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Is Python a programming language?",
+    "is_complex":0,
+    "difficulty_score":0.3845531841,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Is Earth flat?",
+    "is_complex":0,
+    "difficulty_score":0.3456381988,
+    "source":"manual_simple"
+  },
+  {
+    "query":"What are the potential solutions to the P vs NP problem?",
+    "is_complex":1,
+    "difficulty_score":0.856492566,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Explain the difference between correlation and causation with examples",
+    "is_complex":1,
+    "difficulty_score":0.8734602689,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Analyze current approaches to achieving artificial general intelligence",
+    "is_complex":1,
+    "difficulty_score":0.8835416238,
+    "source":"manual_complex"
+  },
+  {
+    "query":"How many legs does a spider have?",
+    "is_complex":0,
+    "difficulty_score":0.2087112739,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Hi there",
+    "is_complex":0,
+    "difficulty_score":0.1070882133,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Define democracy",
+    "is_complex":0,
+    "difficulty_score":0.1934554307,
+    "source":"manual_simple"
+  },
+  {
+    "query":"How are you?",
+    "is_complex":0,
+    "difficulty_score":0.3792992662,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Is the sun a star?",
+    "is_complex":0,
+    "difficulty_score":0.2324283678,
+    "source":"manual_simple"
+  },
+  {
+    "query":"What is the tallest mountain?",
+    "is_complex":0,
+    "difficulty_score":0.3041710924,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Explain how mRNA vaccines work at the molecular level",
+    "is_complex":1,
+    "difficulty_score":0.9403572098,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Evaluate the effectiveness of quantitative easing as economic policy",
+    "is_complex":1,
+    "difficulty_score":0.6277194971,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Analyze the ethical implications of autonomous vehicles",
+    "is_complex":1,
+    "difficulty_score":0.7811559975,
+    "source":"manual_complex"
+  },
+  {
+    "query":"What is the chemical symbol for gold?",
+    "is_complex":0,
+    "difficulty_score":0.2993104042,
+    "source":"manual_simple"
+  },
+  {
+    "query":"What is 7 squared?",
+    "is_complex":0,
+    "difficulty_score":0.1395883605,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Propose a solution for reducing traffic congestion in major cities",
+    "is_complex":1,
+    "difficulty_score":0.8378423031,
+    "source":"manual_complex"
+  },
+  {
+    "query":"What is the opposite of hot?",
+    "is_complex":0,
+    "difficulty_score":0.3284271406,
+    "source":"manual_simple"
+  },
+  {
+    "query":"What color is the sky?",
+    "is_complex":0,
+    "difficulty_score":0.3466741116,
+    "source":"manual_simple"
+  },
+  {
+    "query":"What is the boiling point of water?",
+    "is_complex":0,
+    "difficulty_score":0.2909662626,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Good morning",
+    "is_complex":0,
+    "difficulty_score":0.2611068893,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Explain the CAP theorem and its implications for distributed databases",
+    "is_complex":1,
+    "difficulty_score":0.6405948829,
+    "source":"manual_complex"
+  },
+  {
+    "query":"What is a mammal?",
+    "is_complex":0,
+    "difficulty_score":0.1005870309,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Prove that the square root of 2 is irrational",
+    "is_complex":1,
+    "difficulty_score":0.9362350613,
+    "source":"manual_complex"
+  },
+  {
+    "query":"What is an atom?",
+    "is_complex":0,
+    "difficulty_score":0.1452758571,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Who painted the Mona Lisa?",
+    "is_complex":0,
+    "difficulty_score":0.1602880806,
+    "source":"manual_simple"
+  },
+  {
+    "query":"What year did WW2 end?",
+    "is_complex":0,
+    "difficulty_score":0.2990472727,
+    "source":"manual_simple"
+  },
+  {
+    "query":"What is gravity?",
+    "is_complex":0,
+    "difficulty_score":0.3778564097,
+    "source":"manual_simple"
+  },
+  {
+    "query":"What rhymes with cat?",
+    "is_complex":0,
+    "difficulty_score":0.3470665146,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Describe the full lifecycle of a machine learning project",
+    "is_complex":1,
+    "difficulty_score":0.6037257658,
+    "source":"manual_complex"
+  },
+  {
+    "query":"What is the speed of light?",
+    "is_complex":0,
+    "difficulty_score":0.3696881231,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Describe how a compiler transforms source code to machine code",
+    "is_complex":1,
+    "difficulty_score":0.6730679308,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Are whales mammals?",
+    "is_complex":0,
+    "difficulty_score":0.2151788099,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Analyze the impact of social media on democratic processes",
+    "is_complex":1,
+    "difficulty_score":0.8872868573,
+    "source":"manual_complex"
+  },
+  {
+    "query":"What is photosynthesis?",
+    "is_complex":0,
+    "difficulty_score":0.1861114199,
+    "source":"manual_simple"
+  },
+  {
+    "query":"What is the capital of France?",
+    "is_complex":0,
+    "difficulty_score":0.1659432697,
+    "source":"manual_simple"
+  },
+  {
+    "query":"What are the current challenges in nuclear fusion research?",
+    "is_complex":1,
+    "difficulty_score":0.6506394797,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Explain the Byzantine Generals Problem and its solutions",
+    "is_complex":1,
+    "difficulty_score":0.6473930209,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Create an analogy to explain quantum entanglement to a child",
+    "is_complex":1,
+    "difficulty_score":0.7628906799,
+    "source":"manual_complex"
+  },
+  {
+    "query":"What are the trade-offs between microservices and monolithic architectures?",
+    "is_complex":1,
+    "difficulty_score":0.7554189072,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Explain the history and evolution of programming paradigms",
+    "is_complex":1,
+    "difficulty_score":0.6608229329,
+    "source":"manual_complex"
+  },
+  {
+    "query":"What is DNA?",
+    "is_complex":0,
+    "difficulty_score":0.2586207885,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Compare the philosophical views of Kant and Nietzsche on morality",
+    "is_complex":1,
+    "difficulty_score":0.6684759464,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Explain the relationship between epigenetics and environmental factors",
+    "is_complex":1,
+    "difficulty_score":0.9440701972,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Describe how garbage collection works in Java vs Python",
+    "is_complex":1,
+    "difficulty_score":0.8587071819,
+    "source":"manual_complex"
+  },
+  {
+    "query":"What is electricity?",
+    "is_complex":0,
+    "difficulty_score":0.3428647436,
+    "source":"manual_simple"
+  },
+  {
+    "query":"What is inflation?",
+    "is_complex":0,
+    "difficulty_score":0.2410707248,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Create a comprehensive guide to unit testing best practices",
+    "is_complex":1,
+    "difficulty_score":0.8277675145,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Discuss emerging trends in quantum computing applications",
+    "is_complex":1,
+    "difficulty_score":0.6406720062,
+    "source":"manual_complex"
+  },
+  {
+    "query":"What is the largest planet?",
+    "is_complex":0,
+    "difficulty_score":0.3195752795,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Explain how HTTPS provides security and what could compromise it",
+    "is_complex":1,
+    "difficulty_score":0.7419362207,
+    "source":"manual_complex"
+  },
+  {
+    "query":"Design a system for real-time fraud detection at scale",
+    "is_complex":1,
+    "difficulty_score":0.6033279394,
+    "source":"manual_complex"
+  },
+  {
+    "query":"What is water made of?",
+    "is_complex":0,
+    "difficulty_score":0.1298076913,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Explain how consensus is achieved in blockchain networks",
+    "is_complex":1,
+    "difficulty_score":0.8917099341,
+    "source":"manual_complex"
+  },
+  {
+    "query":"What is the capital of Japan?",
+    "is_complex":0,
+    "difficulty_score":0.2036973024,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Who discovered penicillin?",
+    "is_complex":0,
+    "difficulty_score":0.1787125504,
+    "source":"manual_simple"
+  },
+  {
+    "query":"What is a virus?",
+    "is_complex":0,
+    "difficulty_score":0.292376015,
+    "source":"manual_simple"
+  },
+  {
+    "query":"What is 10 times 5?",
+    "is_complex":0,
+    "difficulty_score":0.178673693,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Hello!",
+    "is_complex":0,
+    "difficulty_score":0.1643317883,
+    "source":"manual_simple"
+  },
+  {
+    "query":"How many days are in a week?",
+    "is_complex":0,
+    "difficulty_score":0.1884250889,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Who was the first president of the USA?",
+    "is_complex":0,
+    "difficulty_score":0.2223429376,
+    "source":"manual_simple"
+  },
+  {
+    "query":"Discuss how AI is changing the practice of law",
+    "is_complex":1,
+    "difficulty_score":0.8713655891,
+    "source":"manual_complex"
+  }
+]

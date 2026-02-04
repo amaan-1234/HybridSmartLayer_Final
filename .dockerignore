@@ -1,0 +1,54 @@
+# Python virtual environment
+venv/
+.venv/
+env/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+
+# Git
+.git/
+.gitignore
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs and temp files
+logs/
+*.log
+*.tmp
+
+# Test artifacts
+.pytest_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# Build artifacts
+*.egg-info/
+dist/
+build/
+
+# Local environment
+.env
+.env.local
+
+# Data files (optional - uncomment to include)
+# data/cache_db/
+# data/sessions.db
+
+# Models (optional - uncomment to include in build)
+# models/
+
+# Stress test files
+stress_*.py
+test_*.py
+verify_*.py
+debug_*.py
+quick_*.py

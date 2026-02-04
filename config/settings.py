@@ -137,6 +137,15 @@ class Settings(BaseSettings):
     )
     
     # -------------------------------------------------------------------------
+    # Conversation Memory Configuration
+    # -------------------------------------------------------------------------
+    max_context_tokens: int = Field(
+        default=4000,
+        ge=100,
+        description="Maximum tokens for conversation history context"
+    )
+    
+    # -------------------------------------------------------------------------
     # API Server Configuration
     # -------------------------------------------------------------------------
     api_host: str = Field(

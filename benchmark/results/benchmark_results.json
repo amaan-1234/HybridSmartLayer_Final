@@ -1,0 +1,423 @@
+{
+  "timestamp": "2026-02-02T13:48:03.493054",
+  "hybrid": {
+    "queries": [
+      {
+        "success": true,
+        "latency_ms": 1235.5867000296712,
+        "model_type": "small",
+        "model_used": "llama-3.1-8b-instant",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 2.74e-06,
+        "query": "What is the capital of France?"
+      },
+      {
+        "success": true,
+        "latency_ms": 569.6405000053346,
+        "model_type": "small",
+        "model_used": "llama-3.1-8b-instant",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 5.2500000000000006e-06,
+        "query": "Who wrote Romeo and Juliet?"
+      },
+      {
+        "success": true,
+        "latency_ms": 526.4928000979125,
+        "model_type": "small",
+        "model_used": "llama-3.1-8b-instant",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 3.1100000000000003e-06,
+        "query": "What is 2 + 2?"
+      },
+      {
+        "success": true,
+        "latency_ms": 747.9803001042455,
+        "model_type": "small",
+        "model_used": "llama-3.1-8b-instant",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 1.797e-05,
+        "query": "What color is the sky?"
+      },
+      {
+        "success": true,
+        "latency_ms": 519.1995999775827,
+        "model_type": "small",
+        "model_used": "llama-3.1-8b-instant",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 5.3500000000000004e-06,
+        "query": "How many days are in a week?"
+      },
+      {
+        "success": true,
+        "latency_ms": 586.260600015521,
+        "model_type": "small",
+        "model_used": "llama-3.1-8b-instant",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 7.97e-06,
+        "query": "What is the largest planet?"
+      },
+      {
+        "success": true,
+        "latency_ms": 546.4333998970687,
+        "model_type": "small",
+        "model_used": "llama-3.1-8b-instant",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 5.1700000000000005e-06,
+        "query": "Who painted the Mona Lisa?"
+      },
+      {
+        "success": true,
+        "latency_ms": 866.474499925971,
+        "model_type": "small",
+        "model_used": "llama-3.1-8b-instant",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 1.3410000000000002e-05,
+        "query": "What is H2O?"
+      },
+      {
+        "success": true,
+        "latency_ms": 517.0001001097262,
+        "model_type": "small",
+        "model_used": "llama-3.1-8b-instant",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 5.2500000000000006e-06,
+        "query": "How many continents are there?"
+      },
+      {
+        "success": true,
+        "latency_ms": 563.0308999679983,
+        "model_type": "small",
+        "model_used": "llama-3.1-8b-instant",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 4.95e-06,
+        "query": "What is the boiling point of water?"
+      },
+      {
+        "success": true,
+        "latency_ms": 1296.5638998430222,
+        "model_type": "large",
+        "model_used": "llama-3.3-70b-versatile",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 0.00030839,
+        "query": "Explain what photosynthesis is."
+      },
+      {
+        "success": true,
+        "latency_ms": 1689.6842001006007,
+        "model_type": "large",
+        "model_used": "llama-3.3-70b-versatile",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 0.00027382000000000003,
+        "query": "What are the main differences between RAM and ROM?"
+      },
+      {
+        "success": true,
+        "latency_ms": 1056.0968001373112,
+        "model_type": "large",
+        "model_used": "llama-3.3-70b-versatile",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 0.0002365,
+        "query": "Summarize the water cycle."
+      },
+      {
+        "success": true,
+        "latency_ms": 1253.717599902302,
+        "model_type": "small",
+        "model_used": "llama-3.1-8b-instant",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 4.859e-05,
+        "query": "What causes earthquakes?"
+      },
+      {
+        "success": true,
+        "latency_ms": 1877.4083000607789,
+        "model_type": "large",
+        "model_used": "llama-3.3-70b-versatile",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 0.00055309,
+        "query": "Explain how a combustion engine works."
+      },
+      {
+        "success": true,
+        "latency_ms": 980.4019001312554,
+        "model_type": "small",
+        "model_used": "llama-3.1-8b-instant",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 2.9880000000000002e-05,
+        "query": "What is the difference between weather and climate..."
+      },
+      {
+        "success": true,
+        "latency_ms": 1409.3545000068843,
+        "model_type": "small",
+        "model_used": "llama-3.1-8b-instant",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 5.754e-05,
+        "query": "How does the immune system work?"
+      },
+      {
+        "success": true,
+        "latency_ms": 2211.4002001471817,
+        "model_type": "large",
+        "model_used": "llama-3.3-70b-versatile",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 0.00058351,
+        "query": "Explain supply and demand."
+      },
+      {
+        "success": true,
+        "latency_ms": 1227.229799842462,
+        "model_type": "small",
+        "model_used": "llama-3.1-8b-instant",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 4.3440000000000004e-05,
+        "query": "What is machine learning?"
+      },
+      {
+        "success": true,
+        "latency_ms": 1031.3703001011163,
+        "model_type": "small",
+        "model_used": "llama-3.1-8b-instant",
+        "cache_hit": false,
+        "tokens": 0,
+        "estimated_cost": 3.8480000000000004e-05,
+        "query": "How do vaccines work?"
+      }
+    ],
+    "summary": {
+      "total_queries": 20,
+      "successful_queries": 20,
+      "failed_queries": 0,
+      "latency": {
+        "avg_ms": 1035.5663450201973,
+        "p50_ms": 1031.3703001011163,
+        "p95_ms": 2211.4002001471817,
+        "p99_ms": 2211.4002001471817,
+        "min_ms": 517.0001001097262,
+        "max_ms": 2211.4002001471817
+      },
+      "cost": {
+        "total_usd": 0.00224441,
+        "avg_per_query_usd": 0.0001122205
+      },
+      "routing": {
+        "small_model_count": 15,
+        "large_model_count": 5,
+        "small_model_pct": 75.0
+      }
+    }
+  },
+  "baseline": {
+    "queries": [
+      {
+        "success": true,
+        "latency_ms": 566.9947999995202,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 3.11e-05,
+        "query": "What is the capital of France?"
+      },
+      {
+        "success": true,
+        "latency_ms": 680.6204000022262,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 9.134e-05,
+        "query": "Who wrote Romeo and Juliet?"
+      },
+      {
+        "success": true,
+        "latency_ms": 508.9388000778854,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 3.248e-05,
+        "query": "What is 2 + 2?"
+      },
+      {
+        "success": true,
+        "latency_ms": 1014.9274000432342,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 0.00016244,
+        "query": "What color is the sky?"
+      },
+      {
+        "success": true,
+        "latency_ms": 544.0626998897642,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 6.171e-05,
+        "query": "How many days are in a week?"
+      },
+      {
+        "success": true,
+        "latency_ms": 714.4742999225855,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 0.00011109000000000001,
+        "query": "What is the largest planet?"
+      },
+      {
+        "success": true,
+        "latency_ms": 734.4697001390159,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 0.00013953000000000001,
+        "query": "Who painted the Mona Lisa?"
+      },
+      {
+        "success": true,
+        "latency_ms": 765.5105001758784,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 9.449999999999999e-05,
+        "query": "What is H2O?"
+      },
+      {
+        "success": true,
+        "latency_ms": 633.7949000298977,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 8.739e-05,
+        "query": "How many continents are there?"
+      },
+      {
+        "success": true,
+        "latency_ms": 647.110499907285,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 8.304e-05,
+        "query": "What is the boiling point of water?"
+      },
+      {
+        "success": true,
+        "latency_ms": 1524.0500001236796,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 0.00035026,
+        "query": "Explain what photosynthesis is."
+      },
+      {
+        "success": true,
+        "latency_ms": 1816.415699897334,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 0.0003149,
+        "query": "What are the main differences between RAM and ROM?"
+      },
+      {
+        "success": true,
+        "latency_ms": 1060.2461998350918,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 0.00024045000000000002,
+        "query": "Summarize the water cycle."
+      },
+      {
+        "success": true,
+        "latency_ms": 1451.217900030315,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 0.00038720000000000003,
+        "query": "What causes earthquakes?"
+      },
+      {
+        "success": true,
+        "latency_ms": 1838.7975001242012,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 0.0005444000000000001,
+        "query": "Explain how a combustion engine works."
+      },
+      {
+        "success": true,
+        "latency_ms": 1294.6085000876337,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 0.00028982,
+        "query": "What is the difference between weather and climate..."
+      },
+      {
+        "success": true,
+        "latency_ms": 2109.5114001072943,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 0.00057936,
+        "query": "How does the immune system work?"
+      },
+      {
+        "success": true,
+        "latency_ms": 2242.222299799323,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 0.00055349,
+        "query": "Explain supply and demand."
+      },
+      {
+        "success": true,
+        "latency_ms": 1413.815600099042,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 0.0003791,
+        "query": "What is machine learning?"
+      },
+      {
+        "success": true,
+        "latency_ms": 1799.6976000722498,
+        "model_used": "llama-3.3-70b-versatile",
+        "tokens": 0,
+        "estimated_cost": 0.00043045000000000003,
+        "query": "How do vaccines work?"
+      }
+    ],
+    "summary": {
+      "total_queries": 20,
+      "successful_queries": 20,
+      "failed_queries": 0,
+      "latency": {
+        "avg_ms": 1168.0743350181729,
+        "p50_ms": 1060.2461998350918,
+        "p95_ms": 2242.222299799323,
+        "p99_ms": 2242.222299799323,
+        "min_ms": 508.9388000778854,
+        "max_ms": 2242.222299799323
+      },
+      "cost": {
+        "total_usd": 0.00496405,
+        "avg_per_query_usd": 0.0002482025
+      },
+      "routing": {
+        "small_model_count": 0,
+        "large_model_count": 0,
+        "small_model_pct": 0.0
+      }
+    }
+  },
+  "comparison": {
+    "latency_improvement_pct": 11.344140182303892,
+    "cost_savings_pct": 54.78671649157442,
+    "hybrid_avg_latency_ms": 1035.5663450201973,
+    "baseline_avg_latency_ms": 1168.0743350181729,
+    "hybrid_total_cost_usd": 0.00224441,
+    "baseline_total_cost_usd": 0.00496405
+  }
+}
